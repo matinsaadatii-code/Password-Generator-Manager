@@ -106,9 +106,7 @@ Example session:
 """
 
 
-import pass_classes
-import helpers
-import main_functions
+from src import pass_classes, helpers, main_functions
 
 
 # ============================================================
@@ -270,6 +268,7 @@ if __name__ == "__main__":
                         if not name:
                             print("Name can't be empty.")
                             continue
+
 
                         # Save the password in the JSON database.
                         helpers.save_item(name, password, "rpg")

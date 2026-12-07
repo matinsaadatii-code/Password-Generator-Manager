@@ -1,4 +1,3 @@
-
 """
 Helper Functions
 ================
@@ -26,11 +25,11 @@ Dependencies:
     - os
     - datetime
     - python-dotenv
+    - cryptography
 
-.. warning::
-    Passwords and PIN codes are currently stored as plain text.
-    This implementation is intended for educational purposes and
-    should not be used as a production password manager.
+.. note::
+    Passwords and PIN codes are encrypted using Fernet symmetric encryption
+    and stored securely. The encryption key is stored in secret.key file.
 """
 
 import json
@@ -39,8 +38,38 @@ import os
 
 from datetime import datetime
 from typing import Any
-
+from cryptography.fernet import Fernet
 from dotenv import load_dotenv
+
+
+def _get_cipher():
+    """Get or create the Fernet cipher for encryption/decryption."""
+    key_file = "secret.key"
+    
+    if os.path.exists(key_file):
+        with open(key_file, "rb") as f:
+            key = f.read()
+    else:
+        key = Fernet.generate_key()
+        with open(key_file, "wb") as f:
+            f.write(key)
+    
+    return Fernet(key)
+
+
+_cipher = _get_cipher()
+
+
+def encrypt_password(password: str) -> str:
+    """Encrypt a password using Fernet symmetric encryption."""
+    encrypted_bytes = _cipher.encrypt(password.encode("utf-8"))
+    return encrypted_bytes.decode("utf-8")
+
+
+def decrypt_password(encrypted_password: str) -> str:
+    """Decrypt an encrypted password using Fernet."""
+    decrypted_bytes = _cipher.decrypt(encrypted_password.encode("utf-8"))
+    return decrypted_bytes.decode("utf-8")
 
 
 # ============================================================
@@ -172,7 +201,7 @@ def save_item(name: str, password: str, pass_type: str) -> None:
     Each record contains the following fields:
 
     * ``name``: User-defined name of the record.
-    * ``password``: Generated or manually entered password/PIN.
+    * ``password``: Encrypted password or PIN value.
     * ``date``: Record creation date and time.
     * ``type``: Generator category, such as ``rpg`` or ``pin``.
     * ``id``: Unique identifier generated using UUID4.
@@ -197,7 +226,7 @@ def save_item(name: str, password: str, pass_type: str) -> None:
     # Create a new record.
     new_item: Item = {
         "name": name,
-        "password": password,
+        "password": encrypt_password(password),
         "date": now_str(),
         "type": pass_type,
         "id": str(uuid.uuid4()),
@@ -259,7 +288,7 @@ def print_item(item: Item) -> None:
         in the provided record.
 
     .. warning::
-        This function prints the stored password/PIN in plain text.
+        This function decrypts and prints the stored password/PIN in plain text.
     """
 
     # Print a separator before displaying the record.
@@ -267,7 +296,7 @@ def print_item(item: Item) -> None:
 
     # Display the main record information.
     print(f'Name: {item["name"]}')
-    print(f'Password/PIN: {item["password"]}')
+    print(f'Password/PIN: {decrypt_password(item["password"])}')
     print(f'Date: {item["date"]}')
 
     # Display the last update date if the record was modified.
@@ -276,4 +305,3 @@ def print_item(item: Item) -> None:
 
     # Display the unique record identifier.
     print(f'ID: {item["id"]}')
-

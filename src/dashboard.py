@@ -28,7 +28,7 @@ Run with::
 """
 
 import streamlit as st
-import pass_classes, helpers, main_functions
+from src import pass_classes, helpers, main_functions
 
 # Page title shown at the top of the app.
 st.title("Password/Pin/JWT Secret Generator")

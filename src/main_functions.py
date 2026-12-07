@@ -1,4 +1,3 @@
-
 """
 Record Management Functions
 ===========================
@@ -120,7 +119,7 @@ def search_items(pass_type: str) -> None:
 
         results = [
             item for item in items
-            if item["password"] == query
+            if helpers.decrypt_password(item["password"]) == query
         ]
 
     # Return to the previous menu.
@@ -180,9 +179,10 @@ def list_items(pass_type: str) -> list[Item]:
 
     # Display a summary of each record.
     for i, item in enumerate(items, start=1):
+        decrypted_password = helpers.decrypt_password(item["password"])
         print(
             f'{i}. {item["name"]} | '
-            f'{item["password"]} | {item["date"]}'
+            f'{decrypted_password} | {item["date"]}'
         )
 
     print("-" * 50)
@@ -283,7 +283,7 @@ def update_item(item_id: str, **changes: Any) -> bool:
 
             update_item(
                 "record-uuid",
-                password="new-password"
+                password="secret-191713a1"
             )
 
     .. note::
@@ -298,6 +298,10 @@ def update_item(item_id: str, **changes: Any) -> bool:
     for item in items:
 
         if item.get("id") == item_id:
+
+            # Encrypt password if it's being updated
+            if "password" in changes:
+                changes["password"] = helpers.encrypt_password(changes["password"])
 
             # Apply the requested changes to the record.
             item.update(changes)
